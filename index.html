@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ميزانية البيت">
+  <title>ميزانية البيت الشهرية</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="أيقونة التطبيق" class="brand-icon">
+        <div class="brand-text">
+          <h1>ميزانية الأسرة الشهرية</h1>
+          <p>تخطيط مرن بالأسعار المتغيرة • ج.م</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="installBtn" class="btn-icon-pill hidden" title="تثبيت التطبيق على الهاتف">
+          <span>📲 تثبيت</span>
+        </button>
+        <button id="resetBtn" class="btn-icon-pill danger" title="إرجاع للوضع الأصلي">
+          <span>↺ ضبط</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sticky Summary Card -->
+    <section class="summary-card" aria-label="ملخص الميزانية">
+      <div class="summary-grid">
+        <div class="stat-box">
+          <span class="stat-label">الميزانية الكلية</span>
+          <div class="budget-edit-wrap">
+            <input type="number" id="totalBudgetInput" class="budget-input" value="8000" min="0" step="50" inputmode="numeric">
+            <span class="currency-sm">ج.م</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">إجمالي المصروفات</span>
+          <span class="stat-val" id="totalSpentDisplay">0 ج.م</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">المتبقي المتاح</span>
+          <span class="stat-val remaining" id="remainingDisplay">0 ج.م</span>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="budgetProgressFill"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progressPercentText">المستخدم 0%</span>
+          <span id="activeCategorySummary"></span>
+        </div>
+      </div>
+
+      <div id="limitAlert" class="limit-alert" role="alert">
+        ⚠️ المتبقي وصل 0 ج.م — قلّل أي صنف الأول عشان تقدر تزود غيره.
+      </div>
+    </section>
+
+    <!-- Category Tabs (Each section independent) -->
+    <nav class="category-tabs" id="categoryTabs" aria-label="أقسام الميزانية"></nav>
+
+    <!-- Main Content Area -->
+    <main id="categoriesContainer" class="categories-container"></main>
+
+    <!-- Floating Add Item Button -->
+    <button id="openAddModalBtn" class="fab-add" aria-label="إضافة صنف جديد">
+      <span>+</span>
+      <span class="fab-label">إضافة صنف</span>
+    </button>
+  </div>
+
+  <!-- Add New Item Modal -->
+  <div id="addModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="addModalTitle">➕ إضافة صنف جديد</h2>
+        <button id="closeAddModalBtn" class="btn-close-modal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="addItemForm" class="modal-form">
+        <div class="form-field">
+          <label for="newName">اسم الصنف</label>
+          <input type="text" id="newName" placeholder="مثلاً: كوسة، بانيه، جبنة شيدر..." required>
+        </div>
+        <div class="form-field">
+          <label for="newCat">القسم</label>
+          <select id="newCat">
+            <option value="meats">🥩 اللحوم والأسماك والدواجن</option>
+            <option value="veggies_fruits">🥬 الخضار والفاكهة</option>
+            <option value="dairy_eggs">🧀 الجبن والألبان والبيض</option>
+            <option value="pantry">🌾 البقوليات والخزين والزيوت</option>
+            <option value="detergents">🧼 المنظفات والعيش</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="newUnitPrice">السعر المخمن (ج.م)</label>
+            <input type="number" id="newUnitPrice" placeholder="مثلاً 120" min="1" step="any" inputmode="decimal" required>
+          </div>
+          <div class="form-field">
+            <label for="newUnitName">الوحدة</label>
+            <input type="text" id="newUnitName" value="كجم" placeholder="كجم / لتر / قطعة">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="newMaxQty">أقصى كمية في الشريط</label>
+          <input type="number" id="newMaxQty" value="10" min="1" step="1" inputmode="numeric">
+        </div>
+        <button type="submit" class="btn-primary-full">إضافة للقائمة</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
