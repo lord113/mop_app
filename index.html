@@ -134,6 +134,33 @@
     </div>
   </div>
 
+  <!-- Add New Category Modal -->
+  <div id="addCatModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addCatModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="addCatModalTitle">📁 إضافة قسم جديد</h2>
+        <button id="closeAddCatModalBtn" class="btn-close-modal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="addCatForm" class="modal-form">
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="newCatName">اسم القسم</label>
+            <input type="text" id="newCatName" placeholder="مثلاً: فواتير، مواصلات، أدوية..." required>
+          </div>
+          <div class="form-field">
+            <label for="newCatEmoji">أيقونة (إيموجي)</label>
+            <input type="text" id="newCatEmoji" value="📦" maxlength="4" placeholder="📦">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="newCatBudget">حد/ميزانية القسم (ج.م) — اختياري</label>
+          <input type="number" id="newCatBudget" placeholder="اتركه فارغاً أو 0 لو بدون حد" min="0" step="50" inputmode="numeric">
+        </div>
+        <button type="submit" class="btn-primary-full">إضافة القسم</button>
+      </form>
+    </div>
+  </div>
+
   <script src="./app.js"></script>
 </body>
 </html>

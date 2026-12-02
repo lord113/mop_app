@@ -1,12 +1,12 @@
 const STORAGE_KEY = 'monthly_family_budget_pwa_v2';
 const THEME_KEY = 'monthly_budget_theme';
 
-const CATEGORIES = [
-  { key: 'meats', label: '🥩 اللحوم والدواجن', shortLabel: '🥩 اللحوم' },
-  { key: 'veggies_fruits', label: '🥬 الخضار والفاكهة', shortLabel: '🥬 الخضار والفاكهة' },
-  { key: 'dairy_eggs', label: '🧀 الجبن والألبان والبيض', shortLabel: '🧀 الجبن والألبان' },
-  { key: 'pantry', label: '🌾 البقوليات والخزين', shortLabel: '🌾 البقوليات والخزين' },
-  { key: 'detergents', label: '🧼 المنظفات والعيش', shortLabel: '🧼 المنظفات' }
+const DEFAULT_CATEGORIES = [
+  { key: 'meats', label: '🥩 اللحوم والدواجن', shortLabel: '🥩 اللحوم', budget: 0 },
+  { key: 'veggies_fruits', label: '🥬 الخضار والفاكهة', shortLabel: '🥬 الخضار والفاكهة', budget: 0 },
+  { key: 'dairy_eggs', label: '🧀 الجبن والألبان والبيض', shortLabel: '🧀 الجبن والألبان', budget: 0 },
+  { key: 'pantry', label: '🌾 البقوليات والخزين', shortLabel: '🌾 البقوليات والخزين', budget: 0 },
+  { key: 'detergents', label: '🧼 المنظفات والعيش', shortLabel: '🧼 المنظفات', budget: 0 }
 ];
 
 const DEFAULT_ITEMS = [
@@ -80,10 +80,19 @@ function loadState() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (parsed && Array.isArray(parsed.items)) return parsed;
+      if (parsed && Array.isArray(parsed.items)) {
+        if (!Array.isArray(parsed.categories)) {
+          parsed.categories = structuredClone(DEFAULT_CATEGORIES);
+        }
+        return parsed;
+      }
     }
   } catch (e) {}
-  return { budget: 8000, items: structuredClone(DEFAULT_ITEMS) };
+  return {
+    budget: 8000,
+    categories: structuredClone(DEFAULT_CATEGORIES),
+    items: structuredClone(DEFAULT_ITEMS)
+  };
 }
 
 function saveState() {
@@ -116,11 +125,44 @@ function syncFishSub() {
 }
 
 function getMaxAllowedCost(itemId) {
+  const item = state.items.find(i => i.id === itemId);
   const otherItemsCost = state.items.reduce(
     (sum, i) => (i.id === itemId ? sum : sum + getItemCost(i)),
     0
   );
-  return Math.max(0, state.budget - otherItemsCost);
+  const globalRemaining = Math.max(0, state.budget - otherItemsCost);
+
+  if (item) {
+    const cat = state.categories.find(c => c.key === item.cat);
+    if (cat && cat.budget > 0) {
+      const catOtherCost = state.items.reduce(
+        (sum, i) => (i.cat === item.cat && i.id !== itemId ? sum + getItemCost(i) : sum),
+        0
+      );
+      const catRemaining = Math.max(0, cat.budget - catOtherCost);
+      return Math.min(globalRemaining, catRemaining);
+    }
+  }
+  return globalRemaining;
+}
+
+function getEffectiveMax(item) {
+  const maxAllowedCost = getMaxAllowedCost(item.id);
+  let affordableQty = item.max;
+  if (item.unitPrice > 0) {
+    affordableQty = Math.floor((maxAllowedCost / item.unitPrice) / item.step) * item.step;
+    affordableQty = Number(affordableQty.toFixed(2));
+  }
+  return Math.max(item.qty, Math.min(item.max, affordableQty));
+}
+
+function getSliderFillStyle(item, effectiveMax, atBudgetLimit) {
+  const pct = effectiveMax > 0
+    ? Math.min(100, Math.max(0, (item.qty / effectiveMax) * 100))
+    : 0;
+  const fillColor = atBudgetLimit ? 'var(--gold)' : 'var(--accent)';
+  // RTL: 0 is on the right, max is on the left
+  return `linear-gradient(to left, ${fillColor} 0%, ${fillColor} ${pct}%, var(--surface-3) ${pct}%, var(--surface-3) 100%)`;
 }
 
 function updateQuantity(id, rawQty, snapToStep = true, source = 'slider') {
@@ -218,12 +260,48 @@ function renderSummary() {
 
   document.getElementById('progressPercentText').textContent = `المستخدم ${pct}% من الميزانية`;
 
-  const activeCat = CATEGORIES.find(c => c.key === activeTab);
+  const activeCat = state.categories.find(c => c.key === activeTab);
   document.getElementById('activeCategorySummary').textContent = activeCat
     ? `${activeCat.shortLabel}: ${getCategoryTotal(activeCat.key).toLocaleString('en-US')} ج.م`
     : `إجمالي الأقسام: ${totalSpent.toLocaleString('en-US')} ج.م`;
 
   document.getElementById('limitAlert').classList.toggle('visible', remaining <= 0);
+}
+
+function populateCategorySelect() {
+  const sel = document.getElementById('newCat');
+  if (!sel) return;
+  const prevVal = sel.value;
+  sel.innerHTML = state.categories.map(cat =>
+    `<option value="${cat.key}">${cat.label}</option>`
+  ).join('');
+  if (state.categories.some(c => c.key === prevVal)) {
+    sel.value = prevVal;
+  }
+}
+
+function updateCategoryBudget(catKey, rawBudget) {
+  const cat = state.categories.find(c => c.key === catKey);
+  if (!cat) return;
+  cat.budget = Math.max(0, Number(rawBudget) || 0);
+  saveState();
+  syncLiveDOM(-1, 'catBudget');
+}
+
+function deleteCategory(catKey) {
+  const cat = state.categories.find(c => c.key === catKey);
+  if (!cat) return;
+  const hasItems = state.items.some(i => i.cat === catKey);
+  if (hasItems && !confirm(`حذف قسم "${cat.label}" بكل الأصناف اللي جواه؟`)) {
+    return;
+  }
+  state.categories = state.categories.filter(c => c.key !== catKey);
+  state.items = state.items.filter(i => i.cat !== catKey);
+  if (activeTab === catKey) {
+    activeTab = state.categories[0]?.key || 'all';
+  }
+  saveState();
+  renderAll();
 }
 
 function renderTabs() {
@@ -235,15 +313,21 @@ function renderTabs() {
     </button>
   `;
 
-  const catBtns = CATEGORIES.map(cat => `
+  const catBtns = state.categories.map(cat => `
     <button class="cat-tab ${activeTab === cat.key ? 'active' : ''}" data-tab="${cat.key}">
       <span>${cat.shortLabel}</span>
       <span class="cat-tab-badge">${getCategoryTotal(cat.key).toLocaleString('en-US')}</span>
     </button>
   `).join('');
 
-  tabsEl.innerHTML = catBtns + allBtn;
-  tabsEl.querySelectorAll('.cat-tab').forEach(btn => {
+  const addCatBtn = `
+    <button class="cat-tab add-cat-tab" id="openAddCatBtn" type="button">
+      <span>+ قسم جديد</span>
+    </button>
+  `;
+
+  tabsEl.innerHTML = catBtns + allBtn + addCatBtn;
+  tabsEl.querySelectorAll('.cat-tab[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.tab;
       renderTabs();
@@ -251,15 +335,17 @@ function renderTabs() {
       renderSummary();
     });
   });
+
+  document.getElementById('openAddCatBtn')?.addEventListener('click', () => {
+    document.getElementById('addCatModal').classList.remove('hidden');
+  });
 }
 
 function renderCategories() {
   const container = document.getElementById('categoriesContainer');
   const visibleCats = activeTab === 'all'
-    ? CATEGORIES
-    : CATEGORIES.filter(c => c.key === activeTab);
-
-  const remaining = state.budget - getTotalSpent();
+    ? state.categories
+    : state.categories.filter(c => c.key === activeTab);
 
   container.innerHTML = visibleCats.map(cat => {
     const items = state.items.filter(i => i.cat === cat.key);
@@ -267,8 +353,12 @@ function renderCategories() {
 
     const itemsHtml = items.map(item => {
       const cost = getItemCost(item);
+      const effectiveMax = getEffectiveMax(item);
+      const itemRemaining = Math.max(0, getMaxAllowedCost(item.id) - cost);
       const nextStepCost = Math.round((item.qty + item.step) * item.unitPrice) - cost;
-      const canIncrease = item.qty < item.max && remaining >= nextStepCost && (nextStepCost > 0 || remaining > 0);
+      const canIncrease = item.qty < effectiveMax && itemRemaining >= nextStepCost && (nextStepCost > 0 || itemRemaining > 0);
+      const atBudgetLimit = item.qty > 0 && effectiveMax <= item.qty && itemRemaining < nextStepCost;
+      const sliderBg = getSliderFillStyle(item, effectiveMax, atBudgetLimit);
 
       return `
         <article class="item-card" data-item-id="${item.id}">
@@ -334,22 +424,54 @@ function renderCategories() {
             <input
               type="range"
               data-role="slider"
+              class="${atBudgetLimit ? 'at-limit' : ''}"
               min="0"
-              max="${item.max}"
+              max="${effectiveMax}"
               step="${item.step}"
-              value="${Math.min(item.qty, item.max)}"
+              value="${Math.min(item.qty, effectiveMax)}"
+              style="background: ${sliderBg}"
+              ${effectiveMax <= 0 ? 'disabled' : ''}
             >
             <button class="btn-step" data-role="inc" ${!canIncrease ? 'disabled' : ''}>+</button>
+          </div>
+          <div class="slider-meta" data-role="slider-meta">
+            <span>أقصى متاح الآن: ${effectiveMax} ${item.unit}</span>
+            <span class="limit-tag">${atBudgetLimit ? 'وصلت للحد المتاح' : (effectiveMax <= 0 ? 'المتبقي لا يكفي' : '')}</span>
           </div>
         </article>
       `;
     }).join('');
 
+    const catRem = cat.budget > 0 ? cat.budget - catTotal : null;
+    const catRemText = cat.budget > 0
+      ? `متبقي للقسم: ${catRem.toLocaleString('en-US')} ج.م`
+      : 'بدون حد مخصص';
+
     return `
       <section class="category-card" data-cat-key="${cat.key}">
         <div class="cat-header">
           <span class="cat-title">${cat.label}</span>
-          <span class="cat-total-pill" data-role="cat-total">${catTotal.toLocaleString('en-US')} ج.م</span>
+          <div class="cat-header-actions">
+            <span class="cat-total-pill" data-role="cat-total">${catTotal.toLocaleString('en-US')} ج.م</span>
+            ${state.categories.length > 1 ? `<button class="btn-del" data-role="delete-cat" title="حذف القسم">✕</button>` : ''}
+          </div>
+        </div>
+        <div class="cat-budget-bar">
+          <div class="cat-budget-input-wrap">
+            <span>حد القسم:</span>
+            <input
+              type="number"
+              class="cat-budget-input"
+              data-role="cat-budget"
+              value="${cat.budget > 0 ? cat.budget : ''}"
+              placeholder="مفتوح"
+              min="0"
+              step="50"
+              inputmode="numeric"
+            >
+            <span>ج.م</span>
+          </div>
+          <span class="cat-budget-rem ${catRem !== null && catRem <= 0 ? 'over' : ''}" data-role="cat-rem">${catRemText}</span>
         </div>
         ${itemsHtml || '<p style="color:var(--text-muted);font-size:13px;text-align:center;">لا توجد أصناف في هذا القسم بعد.</p>'}
       </section>
@@ -360,6 +482,16 @@ function renderCategories() {
 }
 
 function bindCategoryEvents() {
+  document.querySelectorAll('.category-card').forEach(sec => {
+    const catKey = sec.dataset.catKey;
+    sec.querySelector('[data-role="cat-budget"]')?.addEventListener('input', e => {
+      updateCategoryBudget(catKey, e.target.value);
+    });
+    sec.querySelector('[data-role="delete-cat"]')?.addEventListener('click', () => {
+      deleteCategory(catKey);
+    });
+  });
+
   document.querySelectorAll('.item-card').forEach(card => {
     const id = Number(card.dataset.itemId);
 
@@ -394,14 +526,26 @@ function syncLiveDOM(changedId, source) {
     }
   });
 
-  // Update category headers
+  // Update category headers & budget bars
   document.querySelectorAll('.category-card').forEach(sec => {
     const key = sec.dataset.catKey;
+    const catTotal = getCategoryTotal(key);
     const pill = sec.querySelector('[data-role="cat-total"]');
-    if (pill) pill.textContent = `${getCategoryTotal(key).toLocaleString('en-US')} ج.م`;
-  });
+    if (pill) pill.textContent = `${catTotal.toLocaleString('en-US')} ج.م`;
 
-  const remaining = state.budget - getTotalSpent();
+    const cat = state.categories.find(c => c.key === key);
+    const remEl = sec.querySelector('[data-role="cat-rem"]');
+    if (cat && remEl) {
+      if (cat.budget > 0) {
+        const catRem = cat.budget - catTotal;
+        remEl.textContent = `متبقي للقسم: ${catRem.toLocaleString('en-US')} ج.م`;
+        remEl.classList.toggle('over', catRem <= 0);
+      } else {
+        remEl.textContent = 'بدون حد مخصص';
+        remEl.classList.remove('over');
+      }
+    }
+  });
 
   // Update all visible item cards in place so sliders never lose touch drag
   document.querySelectorAll('.item-card').forEach(card => {
@@ -410,8 +554,11 @@ function syncLiveDOM(changedId, source) {
     if (!item) return;
 
     const cost = getItemCost(item);
+    const effectiveMax = getEffectiveMax(item);
+    const itemRemaining = Math.max(0, getMaxAllowedCost(item.id) - cost);
     const nextStepCost = Math.round((item.qty + item.step) * item.unitPrice) - cost;
-    const canIncrease = item.qty < item.max && remaining >= nextStepCost && (nextStepCost > 0 || remaining > 0);
+    const canIncrease = item.qty < effectiveMax && itemRemaining >= nextStepCost && (nextStepCost > 0 || itemRemaining > 0);
+    const atBudgetLimit = item.qty > 0 && effectiveMax <= item.qty && itemRemaining < nextStepCost;
 
     const badge = card.querySelector('[data-role="cost-badge"]');
     if (badge) badge.textContent = `${cost.toLocaleString('en-US')} ج.م`;
@@ -433,10 +580,21 @@ function syncLiveDOM(changedId, source) {
 
     const sliderEl = card.querySelector('[data-role="slider"]');
     if (sliderEl) {
-      sliderEl.max = item.max;
+      sliderEl.max = effectiveMax;
+      sliderEl.disabled = effectiveMax <= 0;
+      sliderEl.classList.toggle('at-limit', atBudgetLimit);
+      sliderEl.style.background = getSliderFillStyle(item, effectiveMax, atBudgetLimit);
       if (!(id === changedId && source === 'slider')) {
-        sliderEl.value = Math.min(item.qty, item.max);
+        sliderEl.value = Math.min(item.qty, effectiveMax);
       }
+    }
+
+    const metaEl = card.querySelector('[data-role="slider-meta"]');
+    if (metaEl) {
+      metaEl.innerHTML = `
+        <span>أقصى متاح الآن: ${effectiveMax} ${item.unit}</span>
+        <span class="limit-tag">${atBudgetLimit ? 'وصلت للحد المتاح' : (effectiveMax <= 0 ? 'المتبقي لا يكفي' : '')}</span>
+      `;
     }
 
     const decBtn = card.querySelector('[data-role="dec"]');
@@ -451,6 +609,7 @@ function renderAll() {
   renderSummary();
   renderTabs();
   renderCategories();
+  populateCategorySelect();
 }
 
 // Budget Input
@@ -463,10 +622,47 @@ document.getElementById('totalBudgetInput').addEventListener('change', e => {
 // Reset Button
 document.getElementById('resetBtn').addEventListener('click', () => {
   if (confirm('هل تريد إرجاع كل الأقسام والأسعار للوضع الأصلي؟')) {
-    state = { budget: 8000, items: structuredClone(DEFAULT_ITEMS) };
+    state = {
+      budget: 8000,
+      categories: structuredClone(DEFAULT_CATEGORIES),
+      items: structuredClone(DEFAULT_ITEMS)
+    };
+    activeTab = state.categories[0]?.key || 'all';
     saveState();
     renderAll();
   }
+});
+
+// Add Category Modal
+const addCatModal = document.getElementById('addCatModal');
+document.getElementById('closeAddCatModalBtn')?.addEventListener('click', () => {
+  addCatModal.classList.add('hidden');
+});
+addCatModal?.addEventListener('click', e => {
+  if (e.target === addCatModal) addCatModal.classList.add('hidden');
+});
+document.getElementById('addCatForm')?.addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('newCatName').value.trim();
+  const emoji = document.getElementById('newCatEmoji').value.trim() || '📦';
+  const catBudget = Math.max(0, Number(document.getElementById('newCatBudget').value) || 0);
+  if (!name) return;
+
+  const key = 'cat_' + Date.now();
+  const label = `${emoji} ${name}`;
+  state.categories.push({
+    key,
+    label,
+    shortLabel: label,
+    budget: catBudget
+  });
+
+  activeTab = key;
+  saveState();
+  renderAll();
+  e.target.reset();
+  document.getElementById('newCatEmoji').value = '📦';
+  addCatModal.classList.add('hidden');
 });
 
 // Add Item Modal
