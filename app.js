@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'monthly_family_budget_pwa_v1';
+const STORAGE_KEY = 'monthly_family_budget_pwa_v2';
+const THEME_KEY = 'monthly_budget_theme';
 
 const CATEGORIES = [
   { key: 'meats', label: '🥩 اللحوم والدواجن', shortLabel: '🥩 اللحوم' },
@@ -9,45 +10,65 @@ const CATEGORIES = [
 ];
 
 const DEFAULT_ITEMS = [
-  // 1. اللحوم والأسماك والدواجن
+  // 1. اللحوم والأسماك والدواجن (كل صنف مستقل تماماً)
   { id: 101, cat: 'meats', name: 'سمك أول الشهر (لـ 5 أفراد)', unitPrice: 135, unit: 'كجم', qty: 3, step: 0.5, max: 6, isFish: true },
   { id: 102, cat: 'meats', name: 'بدل نقدي للفرد السادس (مرتبط بالسمك)', unitPrice: 91, unit: 'وجبة', qty: 1, step: 1, max: 1, isFishSub: true },
-  { id: 103, cat: 'meats', name: 'بانيه صدور مخلية', unitPrice: 220, unit: 'كجم', qty: 3.5, step: 0.25, max: 8 },
-  { id: 104, cat: 'meats', name: 'وراك / دبابيس فراخ', unitPrice: 120, unit: 'كجم', qty: 0, step: 0.5, max: 8 },
-  { id: 105, cat: 'meats', name: 'أجنحة فراخ', unitPrice: 90, unit: 'كجم', qty: 0, step: 0.5, max: 6 },
-  { id: 106, cat: 'meats', name: 'لحمة بلدي مفرومة', unitPrice: 450, unit: 'كجم', qty: 1, step: 0.25, max: 5 },
-  { id: 107, cat: 'meats', name: 'لحمة بلدي مكعبات / قطع', unitPrice: 480, unit: 'كجم', qty: 0.5, step: 0.25, max: 5 },
-  { id: 108, cat: 'meats', name: 'كبدة (شرائح / عصافيري)', unitPrice: 205, unit: 'كجم', qty: 1, step: 0.25, max: 4 },
+  { id: 103, cat: 'meats', name: 'بانيه صدور مخلية', unitPrice: 220, unit: 'كجم', qty: 3, step: 0.25, max: 8 },
+  { id: 104, cat: 'meats', name: 'وراك فراخ', unitPrice: 120, unit: 'كجم', qty: 2, step: 0.5, max: 8 },
+  { id: 105, cat: 'meats', name: 'دبابيس فراخ', unitPrice: 130, unit: 'كجم', qty: 0, step: 0.5, max: 8 },
+  { id: 106, cat: 'meats', name: 'أجنحة فراخ', unitPrice: 90, unit: 'كجم', qty: 0, step: 0.5, max: 6 },
+  { id: 107, cat: 'meats', name: 'فراخ كاملة', unitPrice: 110, unit: 'كجم', qty: 0, step: 0.5, max: 10 },
+  { id: 108, cat: 'meats', name: 'لحمة بلدي مفرومة', unitPrice: 450, unit: 'كجم', qty: 1, step: 0.25, max: 5 },
+  { id: 109, cat: 'meats', name: 'لحمة بلدي مكعبات', unitPrice: 480, unit: 'كجم', qty: 0.5, step: 0.25, max: 5 },
+  { id: 110, cat: 'meats', name: 'كبدة', unitPrice: 205, unit: 'كجم', qty: 1, step: 0.25, max: 4 },
 
-  // 2. الخضار والفاكهة
-  { id: 201, cat: 'veggies_fruits', name: 'بطاطس (تحمير وطبخ)', unitPrice: 20, unit: 'كجم', qty: 15, step: 1, max: 30 },
-  { id: 202, cat: 'veggies_fruits', name: 'طماطم', unitPrice: 15, unit: 'كجم', qty: 15, step: 1, max: 30 },
-  { id: 203, cat: 'veggies_fruits', name: 'بصل وثوم', unitPrice: 22, unit: 'كجم', qty: 8, step: 0.5, max: 15 },
-  { id: 204, cat: 'veggies_fruits', name: 'خضار طبيخ (كوسة / بسلة / فاصوليا)', unitPrice: 25, unit: 'كجم', qty: 10, step: 1, max: 25 },
-  { id: 205, cat: 'veggies_fruits', name: 'خضار سلطة (خيار / فلفل / جزر)', unitPrice: 20, unit: 'كجم', qty: 8, step: 0.5, max: 20 },
-  { id: 206, cat: 'veggies_fruits', name: 'فاكهة الموسم (برتقال / موز / جوافة)', unitPrice: 25, unit: 'كجم', qty: 10, step: 1, max: 25 },
+  // 2. الخضار والفاكهة (كل صنف مستقل تماماً)
+  { id: 201, cat: 'veggies_fruits', name: 'بطاطس', unitPrice: 20, unit: 'كجم', qty: 12, step: 1, max: 30 },
+  { id: 202, cat: 'veggies_fruits', name: 'طماطم', unitPrice: 15, unit: 'كجم', qty: 12, step: 1, max: 30 },
+  { id: 203, cat: 'veggies_fruits', name: 'بصل', unitPrice: 22, unit: 'كجم', qty: 6, step: 0.5, max: 15 },
+  { id: 204, cat: 'veggies_fruits', name: 'ثوم', unitPrice: 50, unit: 'كجم', qty: 1, step: 0.25, max: 5 },
+  { id: 205, cat: 'veggies_fruits', name: 'كوسة', unitPrice: 25, unit: 'كجم', qty: 3, step: 0.5, max: 10 },
+  { id: 206, cat: 'veggies_fruits', name: 'بسلة', unitPrice: 30, unit: 'كجم', qty: 2, step: 0.5, max: 10 },
+  { id: 207, cat: 'veggies_fruits', name: 'باذنجان', unitPrice: 18, unit: 'كجم', qty: 3, step: 0.5, max: 10 },
+  { id: 208, cat: 'veggies_fruits', name: 'خيار', unitPrice: 20, unit: 'كجم', qty: 4, step: 0.5, max: 12 },
+  { id: 209, cat: 'veggies_fruits', name: 'فلفل', unitPrice: 25, unit: 'كجم', qty: 2, step: 0.5, max: 8 },
+  { id: 210, cat: 'veggies_fruits', name: 'جزر', unitPrice: 18, unit: 'كجم', qty: 2, step: 0.5, max: 8 },
+  { id: 211, cat: 'veggies_fruits', name: 'برتقال', unitPrice: 20, unit: 'كجم', qty: 5, step: 1, max: 15 },
+  { id: 212, cat: 'veggies_fruits', name: 'موز', unitPrice: 30, unit: 'كجم', qty: 4, step: 0.5, max: 12 },
+  { id: 213, cat: 'veggies_fruits', name: 'جوافة', unitPrice: 25, unit: 'كجم', qty: 2, step: 0.5, max: 10 },
 
-  // 3. الجبن والألبان والبيض
-  { id: 301, cat: 'dairy_eggs', name: 'بيض (كرتونة 30 بيضة)', unitPrice: 160, unit: 'كرتونة', qty: 3.5, step: 0.5, max: 6 },
-  { id: 302, cat: 'dairy_eggs', name: 'جبنة قريش', unitPrice: 80, unit: 'كجم', qty: 2.5, step: 0.5, max: 8 },
-  { id: 303, cat: 'dairy_eggs', name: 'جبنة بيضاء / فيتا', unitPrice: 110, unit: 'كجم', qty: 2, step: 0.5, max: 6 },
-  { id: 304, cat: 'dairy_eggs', name: 'جبنة رومي / شيدر', unitPrice: 260, unit: 'كجم', qty: 0.5, step: 0.25, max: 3 },
-  { id: 305, cat: 'dairy_eggs', name: 'حليب / زبادي', unitPrice: 40, unit: 'لتر', qty: 2, step: 0.5, max: 12 },
+  // 3. الجبن والألبان والبيض (كل صنف مستقل تماماً)
+  { id: 301, cat: 'dairy_eggs', name: 'بيض (كرتونة 30 بيضة)', unitPrice: 160, unit: 'كرتونة', qty: 3, step: 0.5, max: 6 },
+  { id: 302, cat: 'dairy_eggs', name: 'جبنة قريش', unitPrice: 80, unit: 'كجم', qty: 2, step: 0.5, max: 8 },
+  { id: 303, cat: 'dairy_eggs', name: 'جبنة بيضاء', unitPrice: 110, unit: 'كجم', qty: 1.5, step: 0.25, max: 6 },
+  { id: 304, cat: 'dairy_eggs', name: 'جبنة فيتا', unitPrice: 120, unit: 'كجم', qty: 1, step: 0.25, max: 5 },
+  { id: 305, cat: 'dairy_eggs', name: 'جبنة رومي', unitPrice: 260, unit: 'كجم', qty: 0.5, step: 0.25, max: 3 },
+  { id: 306, cat: 'dairy_eggs', name: 'جبنة شيدر', unitPrice: 280, unit: 'كجم', qty: 0, step: 0.25, max: 3 },
+  { id: 307, cat: 'dairy_eggs', name: 'حليب', unitPrice: 40, unit: 'لتر', qty: 4, step: 0.5, max: 15 },
+  { id: 308, cat: 'dairy_eggs', name: 'زبادي', unitPrice: 10, unit: 'علبة', qty: 10, step: 1, max: 30 },
 
-  // 4. البقوليات والخزين والزيوت
-  { id: 401, cat: 'pantry', name: 'أرز', unitPrice: 33, unit: 'كجم', qty: 20, step: 1, max: 35 },
+  // 4. البقوليات والخزين والزيوت (كل صنف مستقل تماماً)
+  { id: 401, cat: 'pantry', name: 'أرز', unitPrice: 33, unit: 'كجم', qty: 18, step: 1, max: 35 },
   { id: 402, cat: 'pantry', name: 'مكرونة', unitPrice: 30, unit: 'كجم', qty: 6, step: 0.5, max: 15 },
   { id: 403, cat: 'pantry', name: 'زيت طعام', unitPrice: 70, unit: 'لتر', qty: 4, step: 0.5, max: 10 },
-  { id: 404, cat: 'pantry', name: 'سمنة / زبدة', unitPrice: 250, unit: 'كجم', qty: 1.5, step: 0.25, max: 4 },
-  { id: 405, cat: 'pantry', name: 'فول تدميس', unitPrice: 55, unit: 'كجم', qty: 2.5, step: 0.5, max: 8 },
-  { id: 406, cat: 'pantry', name: 'عدس أصفر / بجبة', unitPrice: 65, unit: 'كجم', qty: 1.5, step: 0.5, max: 6 },
-  { id: 407, cat: 'pantry', name: 'لوبيا / فاصوليا بيضاء', unitPrice: 75, unit: 'كجم', qty: 1, step: 0.5, max: 5 },
-  { id: 408, cat: 'pantry', name: 'صلصة وشاي وتوابل وملح', unitPrice: 150, unit: 'باقة', qty: 1, step: 0.25, max: 3 },
+  { id: 404, cat: 'pantry', name: 'سمنة', unitPrice: 250, unit: 'كجم', qty: 1, step: 0.25, max: 4 },
+  { id: 405, cat: 'pantry', name: 'زبدة', unitPrice: 280, unit: 'كجم', qty: 0.5, step: 0.25, max: 4 },
+  { id: 406, cat: 'pantry', name: 'فول تدميس', unitPrice: 55, unit: 'كجم', qty: 2, step: 0.5, max: 8 },
+  { id: 407, cat: 'pantry', name: 'عدس أصفر', unitPrice: 65, unit: 'كجم', qty: 1.5, step: 0.5, max: 6 },
+  { id: 408, cat: 'pantry', name: 'عدس بجبة', unitPrice: 60, unit: 'كجم', qty: 1, step: 0.5, max: 6 },
+  { id: 409, cat: 'pantry', name: 'لوبيا', unitPrice: 75, unit: 'كجم', qty: 1, step: 0.5, max: 5 },
+  { id: 410, cat: 'pantry', name: 'فاصوليا بيضاء', unitPrice: 80, unit: 'كجم', qty: 0.5, step: 0.5, max: 5 },
+  { id: 411, cat: 'pantry', name: 'صلصة طماطم', unitPrice: 25, unit: 'برطمان', qty: 3, step: 1, max: 10 },
+  { id: 412, cat: 'pantry', name: 'شاي', unitPrice: 70, unit: 'علبة', qty: 1, step: 1, max: 5 },
+  { id: 413, cat: 'pantry', name: 'سكر', unitPrice: 35, unit: 'كجم', qty: 4, step: 0.5, max: 12 },
+  { id: 414, cat: 'pantry', name: 'توابل وملح', unitPrice: 80, unit: 'شهر', qty: 1, step: 0.5, max: 3 },
 
-  // 5. المنظفات والعيش
+  // 5. المنظفات والعيش (كل صنف مستقل تماماً)
   { id: 501, cat: 'detergents', name: 'مسحوق غسيل ملابس', unitPrice: 42, unit: 'كجم', qty: 8, step: 1, max: 15 },
-  { id: 502, cat: 'detergents', name: 'صابون أطباق وكلور ومنظفات', unitPrice: 130, unit: 'باقة', qty: 1, step: 0.25, max: 3 },
-  { id: 503, cat: 'detergents', name: 'عيش مدعم ودقيق', unitPrice: 110, unit: 'شهر', qty: 1, step: 0.25, max: 3 }
+  { id: 502, cat: 'detergents', name: 'صابون أطباق', unitPrice: 35, unit: 'لتر', qty: 2, step: 0.5, max: 8 },
+  { id: 503, cat: 'detergents', name: 'كلور ومنظفات أرضيات', unitPrice: 45, unit: 'لتر', qty: 2, step: 0.5, max: 8 },
+  { id: 504, cat: 'detergents', name: 'عيش مدعم', unitPrice: 90, unit: 'شهر', qty: 1, step: 0.5, max: 3 },
+  { id: 505, cat: 'detergents', name: 'دقيق', unitPrice: 28, unit: 'كجم', qty: 2, step: 0.5, max: 10 }
 ];
 
 let state = loadState();
@@ -508,6 +529,27 @@ document.getElementById('installBtn').addEventListener('click', async () => {
   await deferredInstallPrompt.userChoice;
   deferredInstallPrompt = null;
   document.getElementById('installBtn').classList.add('hidden');
+});
+
+// Theme Toggle (Dark Mode default + Light Mode option)
+function applyTheme(theme) {
+  const isLight = theme === 'light';
+  document.body.classList.toggle('light-theme', isLight);
+  const iconEl = document.getElementById('themeToggleIcon');
+  if (iconEl) iconEl.textContent = isLight ? '🌙' : '☀️';
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f1f5f9' : '#0b0d10');
+}
+
+const savedTheme = (() => {
+  try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { return 'dark'; }
+})();
+applyTheme(savedTheme);
+
+document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
+  const nextTheme = document.body.classList.contains('light-theme') ? 'dark' : 'light';
+  applyTheme(nextTheme);
+  try { localStorage.setItem(THEME_KEY, nextTheme); } catch (e) {}
 });
 
 // Service Worker Registration

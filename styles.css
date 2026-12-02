@@ -17,6 +17,42 @@
   --radius-sm: 8px;
 }
 
+body.light-theme {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #e2e8f0;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --accent: #059669;
+  --accent-soft: rgba(5, 150, 105, 0.12);
+  --gold: #d97706;
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+}
+
+body.light-theme .summary-card {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+body.light-theme .cat-tab.active {
+  color: #065f46;
+}
+
+body.light-theme .cat-total-pill {
+  color: #059669;
+}
+
+body.light-theme .unit-price-input {
+  color: #b45309;
+}
+
+body.light-theme .btn-icon-pill.danger {
+  color: #dc2626;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;

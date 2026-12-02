@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monthly-budget-v1';
+const CACHE_NAME = 'monthly-budget-v2';
 const ASSETS = [
   './',
   './index.html',
