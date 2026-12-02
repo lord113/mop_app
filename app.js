@@ -479,6 +479,7 @@ function renderCategories() {
   }).join('');
 
   bindCategoryEvents();
+  applyKeyboardMode();
 }
 
 function bindCategoryEvents() {
@@ -610,6 +611,7 @@ function renderAll() {
   renderTabs();
   renderCategories();
   populateCategorySelect();
+  applyKeyboardMode();
 }
 
 // Budget Input
@@ -747,6 +749,88 @@ document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
   applyTheme(nextTheme);
   try { localStorage.setItem(THEME_KEY, nextTheme); } catch (e) {}
 });
+
+// Edit Lock Toggle (Prevents accidental keyboard/slider touches while scrolling on phone)
+let isScrollLocked = false;
+
+function applyEditLock(locked) {
+  isScrollLocked = locked;
+  document.body.classList.toggle('scroll-locked', locked);
+  const btn = document.getElementById('editLockBtn');
+  const icon = document.getElementById('editLockIcon');
+  const text = document.getElementById('editLockText');
+  if (btn && icon && text) {
+    btn.classList.toggle('locked', locked);
+    icon.textContent = locked ? '🔒' : '🔓';
+    text.textContent = locked ? 'مقفول للتصفح' : 'التعديل مفتوح';
+  }
+}
+
+document.getElementById('editLockBtn')?.addEventListener('click', () => {
+  applyEditLock(!isScrollLocked);
+});
+
+function unlockInputForTyping(input) {
+  if (isScrollLocked) return;
+  if (input.dataset.role === 'unit-price') {
+    const card = input.closest('.item-card');
+    const id = card ? Number(card.dataset.itemId) : null;
+    const item = id ? state.items.find(i => i.id === id) : null;
+    if (item && item.isFishSub) return;
+  }
+  input.removeAttribute('readonly');
+  input.focus();
+  input.select();
+}
+
+function applyKeyboardMode() {
+  const inputs = document.querySelectorAll(
+    '.unit-price-input, .direct-input, .cat-budget-input, #totalBudgetInput'
+  );
+  inputs.forEach(input => {
+    input.setAttribute('readonly', 'readonly');
+
+    if (input.dataset.kbBound) return;
+    input.dataset.kbBound = '1';
+
+    let startX = 0;
+    let startY = 0;
+    let moved = false;
+
+    input.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      moved = false;
+    }, { passive: true });
+
+    input.addEventListener('touchmove', e => {
+      if (moved || e.touches.length !== 1) return;
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (dx > 8 || dy > 8) moved = true;
+    }, { passive: true });
+
+    input.addEventListener('touchend', e => {
+      if (isScrollLocked || moved) return;
+      e.preventDefault();
+      unlockInputForTyping(input);
+    });
+
+    // Desktop mouse click support
+    input.addEventListener('click', () => {
+      if (!isScrollLocked && input.hasAttribute('readonly')) {
+        unlockInputForTyping(input);
+      }
+    });
+
+    input.addEventListener('blur', () => {
+      input.setAttribute('readonly', 'readonly');
+    });
+  });
+}
+
+applyKeyboardMode();
 
 // Service Worker Registration
 if ('serviceWorker' in navigator) {

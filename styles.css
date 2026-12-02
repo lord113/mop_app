@@ -255,11 +255,63 @@ html, body {
 
 .progress-meta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  margin-top: 5px;
+  gap: 6px;
+  margin-top: 6px;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+input[readonly].unit-price-input,
+input[readonly].direct-input,
+input[readonly].budget-input,
+input[readonly].cat-budget-input {
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.btn-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-lock-pill.locked {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: var(--gold);
+  color: #fbbf24;
+}
+
+body.scroll-locked .direct-input,
+body.scroll-locked .unit-price-input,
+body.scroll-locked .budget-input,
+body.scroll-locked .cat-budget-input {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+body.scroll-locked input[type="range"],
+body.scroll-locked input[type="range"]::-webkit-slider-thumb,
+body.scroll-locked input[type="range"]::-moz-range-thumb {
+  pointer-events: none !important;
+}
+
+body.scroll-locked .btn-step,
+body.scroll-locked .btn-del {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .limit-alert {
@@ -635,6 +687,8 @@ input[type="range"] {
   border-radius: 999px;
   outline: none;
   cursor: pointer;
+  touch-action: pan-y;
+  pointer-events: none;
   transition: opacity 0.15s ease;
 }
 
@@ -646,13 +700,14 @@ input[type="range"]:disabled {
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--accent);
   border: 3px solid #ecfdf5;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
   cursor: pointer;
+  pointer-events: auto;
   transition: background 0.15s ease, transform 0.12s ease;
 }
 
@@ -662,13 +717,14 @@ input[type="range"].at-limit::-webkit-slider-thumb {
 }
 
 input[type="range"]::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--accent);
   border: 3px solid #ecfdf5;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
   cursor: pointer;
+  pointer-events: auto;
 }
 
 input[type="range"].at-limit::-moz-range-thumb {
